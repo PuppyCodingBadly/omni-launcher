@@ -74,7 +74,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/PuppyCodingBadly/omni-launcher.git
-        commit: f107e3de6721b6b10e771e1868baf6b455cf2f09
+        commit: dd35dc02f682bb4176ffcbe543d98bd30e1328b8
       - generated/sources/pubspec.json
     modules:
       - generated/modules/flutter-sdk-3.47.7.json
