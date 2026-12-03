@@ -1,5 +1,6 @@
 import '../config.dart';
 import '../model/game.dart';
+import '../util/files.dart';
 import 'appimage.dart';
 import 'bottles.dart';
 import 'desktop.dart';
@@ -68,6 +69,33 @@ List<Game> applyNameOverrides(List<Game> games, Map<String, String> overrides) {
     );
   }
   return renamed;
+}
+
+/// [games] that still have what they were installed into.
+///
+/// A store's records outlive an uninstall — Lutris keeps a game's YAML, a
+/// Steam library can sit on a drive that is not plugged in — so the scan keeps
+/// only the entries whose install location is there. It runs per source and
+/// before de-duplication, so a stale record cannot take a game from a live one
+/// in another source that would have been skipped as a duplicate.
+///
+/// Steam's `files missing` is the exception: its manifest still says installed
+/// and the panel sends the user to Steam to repair it, so dropping the entry
+/// would hide the problem rather than the game.
+Future<List<Game>> _stillInstalled(List<Game> games) async {
+  final installed = <Game>[];
+  for (final game in games) {
+    final path = game.path;
+    // Only an absolute host path can be checked: a path relative to a Wine
+    // prefix (Bottles, Faugus) says nothing about the host it runs on.
+    if (game.broken ||
+        path == null ||
+        !path.startsWith('/') ||
+        await pathExists(path)) {
+      installed.add(game);
+    }
+  }
+  return installed;
 }
 
 /// Prefer Steam for games that are also a Steam non-Steam shortcut.
@@ -196,7 +224,7 @@ Future<List<Game>> discoverAll(
     for (final source in selected)
       () async {
         try {
-          return await source.discover(cfg);
+          return await _stillInstalled(await source.discover(cfg));
         } catch (error) {
           onError?.call(source.kind, error);
           return const <Game>[];

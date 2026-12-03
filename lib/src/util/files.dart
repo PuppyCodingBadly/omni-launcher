@@ -12,6 +12,20 @@ Future<Object?> loadJson(String path) async {
   }
 }
 
+/// Whether [path] is there at all.
+///
+/// Used by the scan to tell an installed game from a store record that
+/// outlived it. A path this side cannot reach counts as absent: a sandbox
+/// that was not granted a drive sees the same answer as a missing drive.
+Future<bool> pathExists(String path) async {
+  if (path.isEmpty) return false;
+  try {
+    return await FileSystemEntity.type(path) != FileSystemEntityType.notFound;
+  } on FileSystemException {
+    return false;
+  }
+}
+
 /// Every `*.desktop` file in [dirs], first directory wins per file name.
 ///
 /// Directories that cannot be listed are skipped, matching the Python

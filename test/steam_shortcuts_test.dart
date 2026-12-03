@@ -68,7 +68,7 @@ Game game({
   String name = 'RetroDECK',
   SourceKind source = SourceKind.flatpak,
   List<String> command = const ['flatpak', 'run', 'net.retrodeck.retrodeck'],
-  String path = '/games/retrodeck',
+  String? path = '/games/retrodeck',
   Map<String, Object?> extra = const {},
 }) => Game(
   id: id,
@@ -376,7 +376,9 @@ void main() {
       final games = await discoverAll(
         AppConfig(),
         sources: [
-          _FixedSource(SourceKind.flatpak, [game()]),
+          // A flatpak game names no install folder, and the scan would drop
+          // one that names a folder it cannot find.
+          _FixedSource(SourceKind.flatpak, [game(path: null)]),
         ],
         shortcuts: [
           const SteamShortcut(

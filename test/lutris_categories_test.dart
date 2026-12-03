@@ -22,4 +22,17 @@ void main() {
     final tags = await lutrisCategoryTags([missing, _fixture]);
     expect(tags.keys, unorderedEquals(['alpha-game', 'beta-game']));
   });
+
+  test('reads the games Lutris still keeps but marks uninstalled', () async {
+    expect(await lutrisUninstalledSlugs([_fixture]), {'gamma-game'});
+  });
+
+  test('a database without the flag knows of nothing uninstalled', () async {
+    // Lutris databases from before the flag existed: a query naming a column
+    // they do not have must answer "nothing known", never "everything is
+    // uninstalled".
+    final old = '${Directory.current.path}/test/fixtures/lutris_pga_old.db';
+    expect(File(old).existsSync(), isTrue);
+    expect(await lutrisUninstalledSlugs([old]), isEmpty);
+  });
 }

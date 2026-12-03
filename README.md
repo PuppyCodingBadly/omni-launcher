@@ -56,6 +56,10 @@ wall first, details on demand.
   show on the tile and in the panel. An uninstalled game leaves the library on
   the next scan: the wall lists what can be started, and the playtime, favorite,
   tags and launch options tied to its id stay in the config for a reinstall.
+  The same applies to a store that still keeps a record after an uninstall —
+  Lutris' database marks the game, an Epic or Heroic entry whose folder is
+  gone — and to a Steam library on a drive that is not plugged in. A Steam game
+  whose files are missing stays, flagged, so you can repair it in Steam.
 * **A command palette.** `Ctrl+K` searches games and commands from the
   keyboard: Enter opens, Ctrl+Enter launches.
 * **Window behaviour.** A second launch of the app brings the existing window
@@ -106,8 +110,9 @@ wall first, details on demand.
 ![Settings](docs/screenshots/settings.jpg)
 
 Settings holds the theme mode, the accent colour, the SteamGridDB key, the
-AppImage folders, hidden games, hand-added games, which launchers close with
-their games, the window behaviour, plugin permissions and the plugin store.
+AppImage folders, hidden games, entries excluded from the scan, hand-added
+games, which launchers close with their games, the window behaviour, plugin
+permissions and the plugin store.
 Tags, launch options and the rest of a single game live in its cog.
 
 ## Install
@@ -161,12 +166,14 @@ details panel.
 
 A running tile says `PLAYING`; `Enter` on it (or its hover button) stops it.
 Search ranks matches, understands acronyms and subsequences, and looks at tags,
-paths and commands. Any entry can be excluded from search in its actions menu:
-it stays on the wall when the field is empty, but a query no longer matches it,
-which keeps mod managers and other helpers out of the results. A rescan asked
-for while one is already running joins it rather than starting a second; a
-source that throws is named in the status bar and the rest of the library still
-arrives. Coming back to the window rescans a library older than thirty seconds.
+paths and commands. Any entry can be left out of the scan in its actions menu:
+it leaves the wall, search, the recently played shelf and the source counts,
+and no later scan brings it back. **Settings → Excluded from scan** lists what
+is out, with the name it had, and puts one back by scanning again. A rescan
+asked for while one is already running joins it rather than starting a second;
+a source that throws is named in the status bar and the rest of the library
+still arrives. Coming back to the window rescans a library older than thirty
+seconds.
 
 The sort button in the header orders the wall by name, recently played or most
 played. Whichever is picked, favorites stay in front. The checklist beside it
@@ -187,8 +194,8 @@ The detail panel keeps *Launch* (or *Stop*) and the game's facts to itself;
 *Open folder*, *Copy* (the exact argv, launch options included), *Launch
 options…*, *Edit tags…*, *Find art*, *Rename*, *Launch log*, *Remove from
 recently played* (or *Show in recently played* when it was taken off the shelf),
-*Hide*, *Exclude from search* (or *Include in search* when it is out) and
-*Remove* live behind the cog in its header. *Close the launcher with
+*Hide*, *Exclude from scan* and *Remove* live behind the cog in its header.
+*Close the launcher with
 the game* is a launcher-wide choice, so it lives in Settings, not on a single
 game. Under the facts, each plugin gets a section with what it answered and any
 actions it may run; the button that asks it is there until it has an answer.
@@ -197,7 +204,7 @@ actions it may run; the button that asks it is there until it has an answer.
 
 | Path | Contents |
 | --- | --- |
-| `~/.config/omnilauncher-flutter/config.json` | hidden games, search-excluded games, AppImage folders, hand-added games, appearance, the folded sidebar, SteamGridDB key, pinned artwork, renames, favorites, sort order, tags, launch options, games taken off the recently played shelf, which launchers close with their games, plugin permissions, window size and behaviour |
+| `~/.config/omnilauncher-flutter/config.json` | hidden games, entries excluded from the scan, AppImage folders, hand-added games, appearance, the folded sidebar, SteamGridDB key, pinned artwork, renames, favorites, sort order, tags, launch options, games taken off the recently played shelf, which launchers close with their games, plugin permissions, window size and behaviour |
 | `~/.cache/omnilauncher-flutter/games.json` | last scan, for an instant start |
 | `~/.local/share/omnilauncher-flutter/covers/` | downloaded Steam capsules and picked SteamGridDB art |
 | `~/.local/state/omnilauncher-flutter/launch.log` | every launch, with argv, plus the game's own output |

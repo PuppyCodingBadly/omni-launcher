@@ -27,17 +27,43 @@ Future<Map<String, Set<String>>> lutrisCategoryTags(
   List<String> dbPaths,
 ) async {
   final tags = <String, Set<String>>{};
-  final library = _openLibrary();
-  if (library == null) return tags;
-  final api = _SqliteApi.open(library);
+  final api = _openApi();
   if (api == null) return tags;
   for (final path in dbPaths) {
-    final found = api.read(path);
-    for (final entry in found.entries) {
-      tags.putIfAbsent(entry.key, () => <String>{}).addAll(entry.value);
+    for (final row in api.rows(path, _categoryQuery, 2)) {
+      final slug = row[0].trim();
+      final name = row[1].trim();
+      if (slug.isEmpty || name.isEmpty) continue;
+      tags.putIfAbsent(slug, () => <String>{}).add(name);
     }
   }
   return tags;
+}
+
+/// Slugs a readable database says are not installed.
+///
+/// Lutris keeps a game's row, and its YAML, after an uninstall and only marks
+/// it, so the slug is what the scan needs to drop the entry. A database too old
+/// to have the column answers with nothing here, which is read as "nothing is
+/// known to be uninstalled", not as "everything is": a failed query must never
+/// empty the library.
+Future<Set<String>> lutrisUninstalledSlugs(List<String> dbPaths) async {
+  final uninstalled = <String>{};
+  final api = _openApi();
+  if (api == null) return uninstalled;
+  for (final path in dbPaths) {
+    for (final row in api.rows(path, _uninstalledQuery, 1)) {
+      final slug = row[0].trim();
+      if (slug.isNotEmpty) uninstalled.add(slug);
+    }
+  }
+  return uninstalled;
+}
+
+/// The SQLite entry points, or null when this system has no `libsqlite3`.
+_SqliteApi? _openApi() {
+  final library = _openLibrary();
+  return library == null ? null : _SqliteApi.open(library);
 }
 
 /// `libsqlite3.so.0` is what the runtime package provides; the bare name is
@@ -148,37 +174,38 @@ class _SqliteApi {
   final _MallocDart _malloc;
   final _FreeDart _free;
 
-  /// Slug -> category names from one database, or an empty map when it cannot
-  /// be read. Nothing here throws: a database belongs to another program and
-  /// may be missing, empty or mid-write.
-  Map<String, Set<String>> read(String path) {
-    final tags = <String, Set<String>>{};
+  /// The [columns] text columns of every row [sql] yields from one database,
+  /// or nothing when it cannot be read. Nothing here throws: a database
+  /// belongs to another program and may be missing, empty, mid-write, or come
+  /// from a version whose schema does not have the column.
+  List<List<String>> rows(String path, String sql, int columns) {
+    final rows = <List<String>>[];
     final pathPtr = _string(path);
-    final sqlPtr = _string(_query);
+    final sqlPtr = _string(sql);
     final db = _malloc(sizeOf<Pointer<Void>>()).cast<Pointer<Void>>();
     Pointer<Void> handle = nullptr;
     try {
-      if (pathPtr == null || sqlPtr == null || db == nullptr) return tags;
+      if (pathPtr == null || sqlPtr == null || db == nullptr) return rows;
       db.value = nullptr;
       // A failed open can still hand back a connection object to close.
       _open(pathPtr, db, _sqliteOpenReadonly, nullptr);
       handle = db.value;
-      if (handle == nullptr) return tags;
+      if (handle == nullptr) return rows;
       final statementPtr = _malloc(sizeOf<Pointer<Void>>())
           .cast<Pointer<Void>>();
-      if (statementPtr == nullptr) return tags;
+      if (statementPtr == nullptr) return rows;
       try {
         statementPtr.value = nullptr;
         if (_prepare(handle, sqlPtr, -1, statementPtr, nullptr) != 0) {
-          return tags;
+          return rows;
         }
         final statement = statementPtr.value;
-        if (statement == nullptr) return tags;
+        if (statement == nullptr) return rows;
         while (_step(statement) == _sqliteRow) {
-          final slug = _readString(_columnText(statement, 0));
-          final name = _readString(_columnText(statement, 1));
-          if (slug.trim().isEmpty || name.trim().isEmpty) continue;
-          tags.putIfAbsent(slug, () => <String>{}).add(name);
+          rows.add([
+            for (var column = 0; column < columns; column++)
+              _readString(_columnText(statement, column)),
+          ]);
         }
       } finally {
         // The statement has to be finalized before its connection closes.
@@ -191,7 +218,7 @@ class _SqliteApi {
       if (sqlPtr != null) _free(sqlPtr);
       if (db != nullptr) _free(db.cast<Uint8>());
     }
-    return tags;
+    return rows;
   }
 
   /// A NUL terminated copy of [value], owned by the caller of SQLite.
@@ -219,10 +246,15 @@ class _SqliteApi {
 
 /// Games and their category names; both sides are filtered so the INNER JOIN
 /// cannot hand back a null in the first place.
-const String _query =
+const String _categoryQuery =
     'SELECT games.slug, categories.name FROM games '
     'INNER JOIN games_categories '
     'ON games.id = games_categories.game_id '
     'INNER JOIN categories ON categories.id = '
     'games_categories.category_id '
     'WHERE games.slug IS NOT NULL AND categories.name IS NOT NULL';
+
+/// Games Lutris has kept but marked as no longer installed.
+const String _uninstalledQuery =
+    'SELECT games.slug FROM games '
+    'WHERE games.installed = 0 AND games.slug IS NOT NULL';

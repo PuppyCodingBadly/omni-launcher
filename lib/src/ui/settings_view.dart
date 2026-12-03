@@ -106,6 +106,12 @@ class SettingsView extends StatelessWidget {
         listenable: controller,
         builder: (context, _) {
           final config = controller.config;
+          // Excluded entries have no tile to sort them, so Settings orders
+          // them by the name it shows.
+          final excluded = config.scanExcluded.entries.toList()
+            ..sort(
+              (a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()),
+            );
           // The launcher clients the library holds, plus one whose setting
           // outlived its games: a switch that is not shown cannot be turned
           // off. Direct sources (AppImage, flatpak, desktop entries) have no
@@ -231,6 +237,35 @@ class SettingsView extends StatelessWidget {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 24),
+                        _section(context, 'Excluded from scan'),
+                        if (config.scanExcluded.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(
+                              'Nothing is excluded. An entry\'s actions menu can '
+                              'leave it out of every scan.',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: palette.textDim),
+                            ),
+                          ),
+                        for (final entry in excluded)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              Icons.filter_alt_off_outlined,
+                              size: 18,
+                              color: palette.textDim,
+                            ),
+                            title: Text(entry.value),
+                            subtitle: Text(entry.key),
+                            trailing: IconButton(
+                              tooltip: 'Include in scan again',
+                              icon: const Icon(Icons.restore, size: 18),
+                              onPressed: () =>
+                                  controller.includeInScan(entry.key),
+                            ),
+                          ),
                         const SizedBox(height: 24),
                         _section(context, 'Launchers'),
                         if (launchers.isEmpty)

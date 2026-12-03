@@ -73,7 +73,7 @@ class AppConfig {
     Map<String, List<String>>? tags,
     Map<String, LaunchOptions>? launchOptions,
     Set<String>? recentHidden,
-    Set<String>? searchHidden,
+    Map<String, String>? scanExcluded,
     Map<String, Set<String>>? pluginGrants,
     this.minimizeOnLaunch = false,
     this.trayIcon = false,
@@ -95,7 +95,7 @@ class AppConfig {
        tags = tags ?? <String, List<String>>{},
        launchOptions = launchOptions ?? <String, LaunchOptions>{},
        recentHidden = recentHidden ?? <String>{},
-       searchHidden = searchHidden ?? <String>{},
+       scanExcluded = scanExcluded ?? <String, String>{},
        pluginGrants = pluginGrants ?? <String, Set<String>>{},
        favorites = favorites ?? <String>[];
 
@@ -165,12 +165,14 @@ class AppConfig {
   /// launching the game again puts it back.
   final Set<String> recentHidden;
 
-  /// Game ids the user excluded from search.
+  /// Game ids the user left out of the scan, with the name they had when they
+  /// did (game id -> name).
   ///
-  /// The game stays on the wall and in every other list; only a non-empty
-  /// query stops matching it, so an entry that is never wanted in results
-  /// (a mod manager, a helper) does not have to be hidden outright.
-  final Set<String> searchHidden;
+  /// The scan drops these before they reach the library, so they are not on
+  /// the wall, in search, on the shelf, in the source counts or in the scan
+  /// cache. The name is kept because the entry is gone from the library by
+  /// the time Settings offers it back.
+  final Map<String, String> scanExcluded;
 
   /// Capabilities the user allowed a plugin, per plugin id.
   ///
@@ -247,7 +249,7 @@ class AppConfig {
       tags: _tags(data['tags']),
       launchOptions: _launchOptions(data['launch_options']),
       recentHidden: _stringList(data['recent_hidden'])?.toSet() ?? <String>{},
-      searchHidden: _stringList(data['search_hidden'])?.toSet() ?? <String>{},
+      scanExcluded: _scanExcluded(data['scan_excluded']),
       pluginGrants: _pluginGrants(data['plugin_grants']),
       minimizeOnLaunch: data['minimize_on_launch'] == true,
       trayIcon: data['tray_icon'] == true,
@@ -424,6 +426,25 @@ class AppConfig {
   static String _accent(Object? value) =>
       value is String ? AppAccent.byId(value).id : AppAccent.brand.id;
 
+  /// `{game id: name}` for entries left out of the scan, dropping every entry
+  /// that is not a usable pair.
+  ///
+  /// The name is only a label for Settings; an entry without one would leave
+  /// the user with a bare id to decide on, so it is dropped like a malformed
+  /// tag. The exclusion itself is the id.
+  static Map<String, String> _scanExcluded(Object? value) {
+    if (value is! Map) return <String, String>{};
+    final excluded = <String, String>{};
+    for (final entry in value.entries) {
+      final id = entry.key;
+      final name = entry.value;
+      if (id is! String || id.isEmpty) continue;
+      if (name is! String || name.trim().isEmpty) continue;
+      excluded[id] = name.trim();
+    }
+    return excluded;
+  }
+
   /// `{game id: name}` pairs, dropping every entry that is not a usable name.
   ///
   /// Ids the library does not know yet are kept as they are, so a rename
@@ -461,7 +482,10 @@ class AppConfig {
           id: launchOptions[id]!.toJson(),
       },
       'recent_hidden': recentHidden.toList()..sort(),
-      'search_hidden': searchHidden.toList()..sort(),
+      'scan_excluded': {
+        for (final id in scanExcluded.keys.toList()..sort())
+          id: scanExcluded[id],
+      },
       'plugin_grants': {
         for (final id in pluginGrants.keys.toList()..sort())
           id: pluginGrants[id]!.toList()..sort(),
@@ -541,8 +565,8 @@ class AppConfig {
   /// Whether [gameId] was taken off the recently played shelf.
   bool isRecentHidden(String gameId) => recentHidden.contains(gameId);
 
-  /// Whether [gameId] is excluded from search results.
-  bool isSearchHidden(String gameId) => searchHidden.contains(gameId);
+  /// Whether [gameId] is left out of the scan.
+  bool isScanExcluded(String gameId) => scanExcluded.containsKey(gameId);
 
   /// Capabilities allowed for [pluginId]. A plugin nobody has configured keeps
   /// the lookup it always had; actions and hooks must be granted.
@@ -565,7 +589,7 @@ class AppConfig {
     Map<String, List<String>>? tags,
     Map<String, LaunchOptions>? launchOptions,
     Set<String>? recentHidden,
-    Set<String>? searchHidden,
+    Map<String, String>? scanExcluded,
     Map<String, Set<String>>? pluginGrants,
     bool? minimizeOnLaunch,
     bool? trayIcon,
@@ -592,7 +616,7 @@ class AppConfig {
     tags: tags ?? this.tags,
     launchOptions: launchOptions ?? this.launchOptions,
     recentHidden: recentHidden ?? this.recentHidden,
-    searchHidden: searchHidden ?? this.searchHidden,
+    scanExcluded: scanExcluded ?? this.scanExcluded,
     pluginGrants: pluginGrants ?? this.pluginGrants,
     minimizeOnLaunch: minimizeOnLaunch ?? this.minimizeOnLaunch,
     trayIcon: trayIcon ?? this.trayIcon,

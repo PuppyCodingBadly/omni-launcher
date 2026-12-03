@@ -81,26 +81,108 @@ void main() {
     expect(controller.visibleGames, isEmpty);
   });
 
-  test('a game excluded from search stays on the wall but leaves results', () {
-    final alpha = controller.games.first;
-    controller.setSearchHidden(alpha, hidden: true);
+  test(
+    'a game excluded from the scan leaves the library, search and the cache',
+    () async {
+      final cachePath = '${dir.path}/scan-excluded-games.json';
+      final source = _ListSource([
+        game('steam:1', 'Alpha', SourceKind.steam),
+        game('steam:2', 'Beta', SourceKind.steam),
+      ]);
+      final scan = LibraryController(
+        configPath: configPath,
+        cachePath: cachePath,
+        config: AppConfig(appimageDirs: const []),
+        playtime: PlaytimeStore(
+          path: '${dir.path}/scan-excluded-playtime.json',
+        ),
+        sources: [source],
+      );
+      addTearDown(scan.dispose);
+      await scan.load(refresh: true);
+      scan.select(scan.games.first);
 
-    expect(controller.config.isSearchHidden(alpha.id), isTrue);
-    expect(AppConfig.load(configPath).searchHidden, {alpha.id});
+      scan.excludeFromScan(scan.games.first);
 
-    controller.setQuery('Alpha');
-    expect(controller.visibleGames, isEmpty);
-    expect(controller.searchGames('Alpha'), isEmpty);
+      expect(scan.config.isScanExcluded('steam:1'), isTrue);
+      expect(scan.config.scanExcluded, {'steam:1': 'Alpha'});
+      expect(AppConfig.load(configPath).scanExcluded, {'steam:1': 'Alpha'});
+      // Gone from every list, and from the selection that pointed at it.
+      expect(scan.games.map((entry) => entry.id), ['steam:2']);
+      expect(scan.visibleGames.map((entry) => entry.id), ['steam:2']);
+      expect(scan.searchGames('Alpha'), isEmpty);
+      expect(scan.selected, isNull);
+      final cached = jsonDecode(File(cachePath).readAsStringSync()) as Map;
+      expect(cached['games'], hasLength(1));
 
-    controller.setQuery('');
-    expect(
-      controller.visibleGames.map((entry) => entry.id),
-      contains(alpha.id),
+      // A rescan does not bring it back either.
+      await scan.rescan();
+      expect(scan.games.map((entry) => entry.id), ['steam:2']);
+
+      // Settings can offer it back, and that means scanning again: the store
+      // still has it, so it returns with the rest of the library.
+      await scan.includeInScan('steam:1');
+      expect(AppConfig.load(configPath).scanExcluded, isEmpty);
+      expect(scan.games.map((entry) => entry.id), ['steam:1', 'steam:2']);
+      scan.notice = null;
+    },
+  );
+
+  test(
+    'an excluded game stays out of the cached library at start up',
+    () async {
+      final cachePath = '${dir.path}/excluded-cache-games.json';
+      File(cachePath).writeAsStringSync(
+        jsonEncode({
+          'version': 2,
+          'games': [
+            game('steam:1', 'Alpha', SourceKind.steam).toJson(),
+            game('steam:2', 'Beta', SourceKind.steam).toJson(),
+          ],
+        }),
+      );
+      final scan = LibraryController(
+        configPath: configPath,
+        cachePath: cachePath,
+        config: AppConfig(
+          appimageDirs: const [],
+          scanExcluded: const {'steam:1': 'Alpha'},
+        ),
+        playtime: PlaytimeStore(
+          path: '${dir.path}/excluded-cache-playtime.json',
+        ),
+        sources: [_ListSource(const [])],
+      );
+      addTearDown(scan.dispose);
+
+      await scan.load(refresh: false);
+
+      expect(scan.games.map((entry) => entry.id), ['steam:2']);
+    },
+  );
+
+  test('including an excluded game does not invent an uninstalled one', () async {
+    final cachePath = '${dir.path}/excluded-gone-games.json';
+    final source = _ListSource([game('steam:1', 'Alpha', SourceKind.steam)]);
+    final scan = LibraryController(
+      configPath: configPath,
+      cachePath: cachePath,
+      config: AppConfig(appimageDirs: const []),
+      playtime: PlaytimeStore(path: '${dir.path}/excluded-gone-playtime.json'),
+      sources: [source],
     );
+    addTearDown(scan.dispose);
+    await scan.load(refresh: true);
+    scan.excludeFromScan(scan.games.single);
 
-    controller.setSearchHidden(alpha, hidden: false);
-    expect(AppConfig.load(configPath).searchHidden, isEmpty);
-    expect(controller.searchGames('Alpha').single.id, alpha.id);
+    // Uninstalled while it was excluded: bringing it back is an honest rescan,
+    // so there is nothing to bring back.
+    source.games = [];
+    await scan.includeInScan('steam:1');
+
+    expect(scan.config.scanExcluded, isEmpty);
+    expect(scan.games, isEmpty);
+    scan.notice = null;
   });
 
   test('search ranks an acronym and reaches tags', () {

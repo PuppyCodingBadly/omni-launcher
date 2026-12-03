@@ -142,10 +142,6 @@ String _stem(String name) {
   return dot > 0 ? name.substring(0, dot) : name;
 }
 
-Future<bool> _exists(String path) async =>
-    path.isNotEmpty &&
-    await FileSystemEntity.type(path) != FileSystemEntityType.notFound;
-
 /// Every game installed through the Epic Games Launcher.
 class EpicSource extends GameSource {
   EpicSource({String? dataRoot})
@@ -185,7 +181,9 @@ class EpicSource extends GameSource {
           ),
           source: SourceKind.epic,
           command: ['xdg-open', uri],
-          path: await _exists(dir) ? dir : null,
+          // The scan drops an entry whose install folder is gone (see
+          // `discoverAll`); the log only says where it was installed.
+          path: dir.isEmpty ? null : dir,
           subtitle: SourceKind.epic.label,
           extra: {
             'installationId': _orNull(installationId),

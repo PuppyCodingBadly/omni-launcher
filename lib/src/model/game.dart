@@ -81,6 +81,14 @@ class Game {
   final String? icon;
   final bool iconIsName;
   final String? cover;
+
+  /// Where the source says the game is installed: a folder, or the AppImage
+  /// file itself.
+  ///
+  /// The scan drops an entry whose path is gone, because a store's record can
+  /// outlive the install (see `discoverAll`); a path that reaches the wall is
+  /// therefore there, apart from Steam's `files missing` state, which the
+  /// source marks as broken so the repair still has a tile.
   final String? path;
   final String? subtitle;
   final Map<String, Object?> extra;

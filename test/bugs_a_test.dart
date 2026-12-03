@@ -445,6 +445,74 @@ void main() {
     });
   });
 
+  group('scan keeps only what is installed', () {
+    Game at(String id, String? path, {Map<String, Object?> extra = const {}}) =>
+        Game(
+          id: id,
+          key: id.split(':').last,
+          name: id,
+          source: SourceKind.steam,
+          command: const ['true'],
+          path: path,
+          extra: extra,
+        );
+
+    test('a game whose install folder is gone is dropped', () async {
+      final dir = tempDir('omni-installed-scan');
+      final there = Directory('${dir.path}/there')..createSync();
+
+      final games = await discoverAll(
+        AppConfig(),
+        shortcuts: const [],
+        sources: [
+          _FixedSource(SourceKind.steam, [
+            at('steam:1', there.path),
+            at('steam:2', '${dir.path}/gone'),
+            // No folder named: nothing says it is gone.
+            at('steam:3', null),
+            // Steam's own repair state: the manifest still calls it installed.
+            at('steam:4', '${dir.path}/gone', extra: const {'broken': true}),
+          ]),
+        ],
+      );
+
+      expect(games.map((game) => game.id), ['steam:1', 'steam:3', 'steam:4']);
+    });
+
+    test('a stale record does not take a game from a live duplicate', () async {
+      final dir = tempDir('omni-installed-dedupe');
+      final live = Directory('${dir.path}/live')..createSync();
+      Game ginger(String id, SourceKind source, String? path) => Game(
+        id: id,
+        key: 'Ginger',
+        name: 'Ginger',
+        source: source,
+        command: const ['true'],
+        path: path,
+        // Both sources know the same store identity, as Heroic and the Epic
+        // launcher do.
+        extra: const {'dedupe': 'epic:Ginger'},
+      );
+
+      final games = await discoverAll(
+        AppConfig(),
+        shortcuts: const [],
+        sources: [
+          _FixedSource(SourceKind.heroic, [
+            ginger('heroic:Ginger', SourceKind.heroic, '${dir.path}/gone'),
+          ]),
+          _FixedSource(SourceKind.epic, [
+            ginger('epic:Ginger', SourceKind.epic, live.path),
+          ]),
+        ],
+      );
+
+      // The stale Heroic record is dropped before de-duplication, so the live
+      // Epic entry is the one that survives.
+      expect(games.map((game) => game.id), ['epic:Ginger']);
+    });
+  });
+
   group('epic games launcher', () {
     const namespace = 'c4763f236d08423eb47b4c3008779c84';
     const itemId = '93f2a8c3547846eda966cb3c152a026e';
@@ -561,10 +629,10 @@ void main() {
         'xdg-open',
         'com.epicgames.launcher://apps/Peony?action=launch',
       ]);
-      // No catalog, no directory on disk: the executable names it, the path is
-      // simply unknown.
+      // No catalog, so the executable names it. The log's folder is what the
+      // source reports; the scan is what decides whether it is still there.
       expect(games.single.name, 'Peony');
-      expect(games.single.path, isNull);
+      expect(games.single.path, '${dir.path}/games/Peony');
       expect(games.single.extra['dir'], '${dir.path}/games/Peony');
       expect(games.single.extra['namespace'], isNull);
       expect(games.single.extra['itemId'], isNull);
@@ -754,6 +822,36 @@ void main() {
       );
       return discoverAll(config ?? AppConfig(), sources: [heroic, epic]);
     }
+
+    test(
+      'a Heroic entry whose install folder is gone leaves the scan',
+      () async {
+        final dir = tempDir('omni-heroic-gone');
+        setFlatpakAppIdsForTest({heroicFlatpakId});
+        addTearDown(() => setFlatpakAppIdsForTest(null));
+        final file = File('${dir.path}/heroic-gog/installed.json')
+          ..createSync(recursive: true);
+        file.writeAsStringSync(
+          jsonEncode({
+            'Ginger': {'title': 'Ginger', 'install_path': '${dir.path}/gone'},
+          }),
+        );
+        final heroic = HeroicSource(installedFiles: [('GOG', file.path, null)]);
+
+        // The source reports what the store says; the scan is what drops an
+        // install that is no longer there.
+        final found = await heroic.discover(AppConfig());
+        expect(found.single.path, '${dir.path}/gone');
+        expect(
+          await discoverAll(
+            AppConfig(),
+            shortcuts: const [],
+            sources: [heroic],
+          ),
+          isEmpty,
+        );
+      },
+    );
 
     test(
       'the same Epic game from Heroic and the launcher folds to one',

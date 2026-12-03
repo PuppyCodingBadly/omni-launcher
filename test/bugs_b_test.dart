@@ -1611,11 +1611,9 @@ void main() {
         expect(game.extra['complete'], isTrue);
         expect(game.extra['itemId'], '93f2a8c3547846eda966cb3c152a026e');
         expect(game.extra['platform'], 'Windows');
-        // The folder is only offered when it is really there.
-        expect(game.path, isNull);
-        final folder = folderFor('dc9d2e595d0e4650b35d659f90d41059');
-        Directory(folder).createSync(recursive: true);
-        expect((await discover()).single.path, folder);
+        // The log says where the install went; the scan, not the source,
+        // decides whether the folder is still there (see `discoverAll`).
+        expect(game.path, folderFor('dc9d2e595d0e4650b35d659f90d41059'));
       },
     );
 

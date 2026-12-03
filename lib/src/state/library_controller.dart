@@ -315,7 +315,6 @@ class LibraryController extends ChangeNotifier {
       if (sourceFilter.isNotEmpty && !sourceFilter.contains(game.source)) {
         continue;
       }
-      if (needle.isNotEmpty && config.isSearchHidden(game.id)) continue;
       if (!_matchesFilters(game)) continue;
       if (needle.isNotEmpty) {
         final score = gameSearchScore(game, needle, tags: tagsFor(game));
@@ -429,7 +428,6 @@ class LibraryController extends ChangeNotifier {
     final scored = <(int, Game)>[];
     for (final game in games) {
       if (!config.showHidden && config.isHidden(game.id)) continue;
-      if (config.isSearchHidden(game.id)) continue;
       final score = gameSearchScore(game, needle, tags: tagsFor(game));
       if (score != null) scored.add((score, game));
     }
@@ -552,24 +550,37 @@ class LibraryController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Exclude [game] from search results, or put it back.
+  /// Leave [game] out of the scan, or let it be found again.
   ///
-  /// The wall keeps the entry: only a non-empty query stops matching it, so a
-  /// mod manager or helper that is never searched for stays visible when
-  /// browsing but never crowds the results.
-  void setSearchHidden(Game game, {required bool hidden}) {
-    if (config.isSearchHidden(game.id) == hidden) return;
-    final searchHidden = {...config.searchHidden};
-    if (hidden) {
-      searchHidden.add(game.id);
-    } else {
-      searchHidden.remove(game.id);
-    }
-    _apply(config.copyWith(searchHidden: searchHidden));
-    notice = hidden
-        ? 'Excluded ${game.name} from search'
-        : '${game.name} is searchable again';
+  /// An excluded entry is not in the library at all: the wall, search, the
+  /// shelf, the source counts and the scan cache do not know it. The config
+  /// remembers its name, because Settings is where it can be brought back and
+  /// the entry is no longer around to name itself.
+  void excludeFromScan(Game game) {
+    if (config.isScanExcluded(game.id)) return;
+    _apply(
+      config.copyWith(
+        scanExcluded: {...config.scanExcluded, game.id: game.name},
+      ),
+    );
+    _adopt(_discovered);
+    _writeCache(_discovered);
+    selected = selected == null ? null : _findById(selected!.id);
+    notice = 'Excluded ${game.name}; Settings can bring it back';
     notifyListeners();
+  }
+
+  /// Bring an entry excluded from the scan back, by scanning again.
+  ///
+  /// The entry is not in memory while it is excluded, so there is nothing to
+  /// put back without asking the sources: a rescan is also what proves the
+  /// game is still installed. A game that is gone stays gone.
+  Future<void> includeInScan(String gameId) async {
+    if (!config.isScanExcluded(gameId)) return;
+    final scanExcluded = {...config.scanExcluded}..remove(gameId);
+    _apply(config.copyWith(scanExcluded: scanExcluded));
+    notifyListeners();
+    await rescan();
   }
 
   /// A freshly started [gameId] belongs on the shelf again, whatever the user
@@ -590,12 +601,25 @@ class LibraryController extends ChangeNotifier {
     notifyListeners();
     final cached = _readCache();
     if (cached.isNotEmpty) {
-      _discovered = cached;
-      games = applyNameOverrides(cached, config.nameOverrides);
+      _adopt(cached);
       status = LibraryStatus.ready;
       notifyListeners();
     }
     if (refresh) await rescan();
+  }
+
+  /// Make [discovered] the library, minus the entries excluded from scans.
+  ///
+  /// One place applies the exclusion, and one place applies the renames, so a
+  /// cached library and a fresh scan cannot disagree about either. The cache
+  /// is written from the same list, so an excluded entry does not come back
+  /// through the instant start before the first scan.
+  void _adopt(List<Game> discovered) {
+    _discovered = [
+      for (final game in discovered)
+        if (!config.isScanExcluded(game.id)) game,
+    ];
+    games = applyNameOverrides(_discovered, config.nameOverrides);
   }
 
   /// The scan that is running, if one is. Rescans never overlap.
@@ -668,11 +692,11 @@ class LibraryController extends ChangeNotifier {
       // the library lists what can be started, and the playtime, favourite,
       // tags and launch options keyed by its id stay in the config. A reinstall
       // comes back with all of them.
-      _discovered = found;
-      games = applyNameOverrides(found, config.nameOverrides);
-      _writeCache(found);
+      _adopt(found);
+      _writeCache(_discovered);
       failure = errors.isEmpty ? null : errors.join('; ');
-      notice = '${found.length} games from ${countsBySource.length} sources';
+      notice =
+          '${_discovered.length} games from ${countsBySource.length} sources';
     } catch (error) {
       failure = '$error';
     }

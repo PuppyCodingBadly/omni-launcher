@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import '../config.dart';
 import '../model/game.dart';
 import '../paths.dart';
@@ -124,10 +122,6 @@ class HeroicSource extends GameSource {
         seen.add(key);
         final installPath =
             _or([entry['install_path'], entry['path']])?.toString() ?? '';
-        final exists =
-            installPath.isNotEmpty &&
-            await FileSystemEntity.type(installPath) !=
-                FileSystemEntityType.notFound;
         final name =
             _or([entry['title'], entry['app_title']])?.toString() ?? key;
         final extra = <String, Object?>{
@@ -145,7 +139,9 @@ class HeroicSource extends GameSource {
             name: name,
             source: kind,
             command: command,
-            path: exists ? installPath : null,
+            // The scan drops an entry whose install folder is gone (see
+            // `discoverAll`); the source reports what the store claims.
+            path: installPath.isEmpty ? null : installPath,
             subtitle: store,
             extra: extra,
           ),

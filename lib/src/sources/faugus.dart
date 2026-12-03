@@ -87,6 +87,12 @@ class FaugusSource extends GameSource {
       for (final entry in await readGames(path)) {
         final title = _textOrEmpty(entry['title']).trim();
         if (title.isEmpty || !seen.add(title)) continue;
+        // Faugus keeps the record when a game is removed; the executable it
+        // names is the evidence that the game is still there. Only an absolute
+        // host path can be checked: a Windows path lives inside the prefix and
+        // says nothing about the host. A record with no path is kept.
+        final exe = _textOrEmpty(entry['path']);
+        if (exe.startsWith('/') && !await pathExists(exe)) continue;
         final icon = _textOrEmpty(entry['icon']);
         games.add(
           Game(

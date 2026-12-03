@@ -142,6 +142,41 @@ void main() {
       expect(loaded.tagsFor('steam:空'), ['日本語', 'Co-op']);
     });
 
+    test('scan exclusions round trip, and unusable pairs are dropped', () {
+      AppConfig(
+        scanExcluded: {'steam:空': '空のゲーム ✨', 'flatpak:app': '  Padded  '},
+      ).save(path);
+
+      final loaded = AppConfig.load(path);
+      expect(loaded.scanExcluded, {
+        'steam:空': '空のゲーム ✨',
+        'flatpak:app': 'Padded',
+      });
+      expect(loaded.isScanExcluded('steam:空'), isTrue);
+
+      // An id with no name would leave Settings with nothing to show, and a
+      // name without an id names no game: both are dropped.
+      final malformed = loadJson({
+        'scan_excluded': {
+          'steam:1': '',
+          'steam:2': '   ',
+          'steam:3': 42,
+          '': 'no id',
+          'steam:4': 'Kept',
+        },
+      });
+      expect(malformed.scanExcluded, {'steam:4': 'Kept'});
+    });
+
+    test('a config from the search-exclusion build still loads', () {
+      final loaded = loadJson({
+        'search_hidden': ['steam:1'],
+      });
+
+      expect(loaded.scanExcluded, isEmpty);
+      expect(loaded.isScanExcluded('steam:1'), isFalse);
+    });
+
     test('a rename to nothing is dropped, a unicode rename is kept', () {
       final loaded = loadJson({
         'name_overrides': {

@@ -227,6 +227,50 @@ void main() {
     settings.notice = null;
   });
 
+  testWidgets('Settings lists scan exclusions and offers them back', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final settings = LibraryController(
+      configPath: '${dir.path}/excluded-config.json',
+      cachePath: '${dir.path}/excluded-games.json',
+      config: AppConfig(
+        appimageDirs: const [],
+        scanExcluded: const {'steam:1': 'Team Fortress 2'},
+      ),
+      playtime: PlaytimeStore(path: '${dir.path}/excluded-playtime.json'),
+      pluginDir: '${dir.path}/excluded-plugins',
+      sources: const [],
+    );
+    addTearDown(settings.dispose);
+    settings.catalogFailure = 'offline';
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) => SettingsView(controller: settings),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Excluded from scan'), findsOneWidget);
+    // The saved name, so the id is not the only thing to recognise it by.
+    expect(find.text('Team Fortress 2'), findsOneWidget);
+    expect(find.text('steam:1'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Include in scan again'));
+    await tester.pumpAndSettle();
+
+    expect(settings.config.scanExcluded, isEmpty);
+    expect(find.textContaining('Nothing is excluded'), findsOneWidget);
+    settings.notice = null;
+  });
+
   testWidgets('a broken game tile offers no working Play', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -266,54 +310,31 @@ void main() {
     expect(entries, contains('rename'));
   });
 
-  testWidgets('a tile menu excludes a game from search and puts it back', (
-    tester,
-  ) async {
-    Future<PopupMenuButton<String>> pumpTile() async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: Scaffold(
-            body: GameTile(
-              game: alpha,
-              controller: controller,
-              selected: false,
-            ),
-          ),
+  testWidgets('a tile menu excludes a game from the scan', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: GameTile(game: alpha, controller: controller, selected: false),
         ),
-      );
-      await tester.pump();
-      return tester.widget<PopupMenuButton<String>>(
-        find.byType(PopupMenuButton<String>),
-      );
-    }
-
-    var menu = await pumpTile();
-    var entries = menu
-        .itemBuilder(tester.element(find.byType(GameTile)))
-        .whereType<PopupMenuItem<String>>()
-        .toList();
-    final search = entries.where((item) => item.value == 'search').single;
-    expect((search.child as Text).data, 'Exclude from search');
-
-    menu.onSelected!('search');
-    await tester.pump();
-    expect(controller.config.isSearchHidden(alpha.id), isTrue);
-
-    menu = await pumpTile();
-    entries = menu
-        .itemBuilder(tester.element(find.byType(GameTile)))
-        .whereType<PopupMenuItem<String>>()
-        .toList();
-    expect(
-      ((entries.where((item) => item.value == 'search').single).child as Text)
-          .data,
-      'Include in search',
+      ),
     );
-
-    menu.onSelected!('search');
     await tester.pump();
-    expect(controller.config.isSearchHidden(alpha.id), isFalse);
+    final menu = tester.widget<PopupMenuButton<String>>(
+      find.byType(PopupMenuButton<String>),
+    );
+    final entries = menu
+        .itemBuilder(tester.element(find.byType(GameTile)))
+        .whereType<PopupMenuItem<String>>()
+        .toList();
+    final exclude = entries.where((item) => item.value == 'exclude').single;
+    expect((exclude.child as Text).data, 'Exclude from scan');
+
+    menu.onSelected!('exclude');
+    await tester.pump();
+    expect(controller.config.isScanExcluded(alpha.id), isTrue);
+    expect(controller.config.scanExcluded[alpha.id], alpha.name);
+    expect(controller.games.map((game) => game.id), isNot(contains(alpha.id)));
 
     // The notice's auto-expire timer outlives addTearDown.
     controller.notice = null;

@@ -191,6 +191,10 @@ class LutrisSource extends GameSource {
       '${Host.home}/.var/app/net.lutris.Lutris/config/lutris/pga.db',
     ];
     final dbTags = await lutrisCategoryTags(dbPaths);
+    // Lutris keeps the YAML and the database row of a game it uninstalled, so
+    // the mark in the database (and the folder check in `discoverAll`) is what
+    // keeps an uninstalled game out of the library.
+    final dbUninstalled = await lutrisUninstalledSlugs(dbPaths);
     for (final dir in _gameDirs) {
       final directory = Directory(dir);
       bool isDir;
@@ -233,6 +237,7 @@ class LutrisSource extends GameSource {
             ? parsedSlug
             : _slugFromFilename(fileName);
         if (slug.isEmpty) continue;
+        if (dbUninstalled.contains(slug)) continue;
         final tags = <String>{...yamlTags, ...?dbTags[slug]}.toList()..sort();
         final dbId = data['id'] ?? '';
         final uri = RegExp(r'^\d+$').hasMatch(dbId)
