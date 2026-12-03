@@ -68,6 +68,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.5.0" date="2026-12-02">
+      <description>
+        <p>A library-cleanup release. Any entry can now be left out of the
+        scan from its actions menu: it leaves the wall, search, the recently
+        played shelf and the source counts, and no later scan brings it back.
+        Settings lists the exclusions with the name each had and puts one back
+        by scanning again. The scan also stops keeping games that are no
+        longer installed: a store record whose install folder is gone, a
+        Lutris game its database marks uninstalled, or a library on a drive
+        that is not connected leaves the list, while a Steam game with missing
+        files stays flagged for repair. The search-only exclusion from 0.4.2
+        is gone in favour of this.</p>
+      </description>
+    </release>
     <release version="0.4.2" date="2026-11-15">
       <description>
         <p>An entry can now be excluded from search in its actions menu, on
