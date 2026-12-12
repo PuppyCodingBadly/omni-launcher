@@ -52,6 +52,7 @@ class DetailPanel extends StatelessWidget {
     final tags = controller.tagsFor(game);
     final options = controller.config.launchOptionsFor(game.id);
     final played = formatPlaytime(controller.playtimeOf(game.id));
+    final lastPlayed = controller.lastPlayedFor(game.id);
     // The page's row lets the panel pick its own width, so the room a narrow
     // window offers is read from the MediaQuery rather than the constraints;
     // the page can also hand a smaller [width] in when it knows better.
@@ -115,9 +116,10 @@ class DetailPanel extends StatelessWidget {
                           game.name,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontSize: 21, letterSpacing: -0.35),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 5),
                         Text(
                           game.displaySubtitle,
                           maxLines: 2,
@@ -130,7 +132,7 @@ class DetailPanel extends StatelessWidget {
                             game.updating ||
                             game.updateRequired ||
                             game.broken) ...[
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                           Wrap(
                             spacing: 6,
                             runSpacing: 5,
@@ -156,43 +158,21 @@ class DetailPanel extends StatelessWidget {
                             ],
                           ),
                         ],
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.schedule,
-                              size: 13,
-                              color: palette.textDim,
-                            ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Text(
-                                '$played played',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(color: palette.textDim),
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
                     );
-                    // A panel in a very narrow window has no room beside the
-                    // poster: the identity block moves under it instead of
-                    // squeezing the title into a sliver.
-                    if (constraints.maxWidth < 300) {
+                    // Give artwork the lead when the panel has room. Narrow
+                    // windows return to a compact side-by-side composition.
+                    if (constraints.maxWidth >= 300) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Align(
-                            alignment: Alignment.centerLeft,
+                          Center(
                             child: SizedBox(
-                              width: 84,
+                              width: 142,
                               child: _preview(context, artwork),
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 16),
                           identity,
                         ],
                       );
@@ -200,13 +180,18 @@ class DetailPanel extends StatelessWidget {
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SizedBox(width: 112, child: _preview(context, artwork)),
-                        const SizedBox(width: 14),
+                        SizedBox(
+                          width: constraints.maxWidth < 220 ? 72 : 88,
+                          child: _preview(context, artwork),
+                        ),
+                        const SizedBox(width: 12),
                         Expanded(child: identity),
                       ],
                     );
                   },
                 ),
+                const SizedBox(height: 16),
+                _summaryBand(context, played, lastPlayed),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
@@ -220,6 +205,7 @@ class DetailPanel extends StatelessWidget {
                           style: FilledButton.styleFrom(
                             backgroundColor: palette.warning,
                             foregroundColor: Colors.white,
+                            minimumSize: const Size(0, 44),
                           ),
                         )
                       : FilledButton.icon(
@@ -228,6 +214,9 @@ class DetailPanel extends StatelessWidget {
                               : null,
                           icon: const Icon(Icons.play_arrow_rounded, size: 18),
                           label: Text(game.broken ? 'Files missing' : 'Launch'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                          ),
                         ),
                 ),
                 if (quickExit != null) ...[
@@ -284,12 +273,13 @@ class DetailPanel extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                   ],
-                LabelledValue(label: 'Played', value: played),
-                if (controller.lastPlayedFor(game.id) case final last?)
-                  LabelledValue(
-                    label: 'Last played',
-                    value: formatLastPlayed(last, DateTime.now()),
-                  ),
+                const SizedBox(height: 4),
+                Text(
+                  'Details',
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(color: palette.textDim),
+                ),
+                const SizedBox(height: 6),
                 LabelledValue(label: 'Source', value: game.source.label),
                 LabelledValue(label: 'Id', value: game.id),
                 if (game.path != null)
@@ -328,6 +318,63 @@ class DetailPanel extends StatelessWidget {
       ),
     );
   }
+
+  Widget _summaryBand(
+    BuildContext context,
+    String played,
+    DateTime? lastPlayed,
+  ) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      decoration: BoxDecoration(
+        border: Border.symmetric(horizontal: BorderSide(color: palette.line)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _summaryStat(context, 'Played', played, palette.accent),
+          ),
+          if (lastPlayed != null) ...[
+            Container(width: 1, height: 32, color: palette.line),
+            const SizedBox(width: 14),
+            Expanded(
+              child: _summaryStat(
+                context,
+                'Last played',
+                formatLastPlayed(lastPlayed, DateTime.now()),
+                palette.text,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryStat(
+    BuildContext context,
+    String label,
+    String value,
+    Color valueColor,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: context.palette.textDim),
+      ),
+      const SizedBox(height: 3),
+      Text(
+        value,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(color: valueColor, fontWeight: FontWeight.w700),
+      ),
+    ],
+  );
 
   /// The panel's cog: every action that is not worth a permanent button.
   ///

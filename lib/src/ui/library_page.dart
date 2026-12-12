@@ -558,44 +558,74 @@ class _LibraryPageState extends State<LibraryPage> {
       ),
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
       // A narrow wall (a small window with the panel open) moves the tools
       // under the field instead of overflowing the column.
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < 620) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                search,
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 2,
-                  runSpacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: actions,
-                ),
-              ],
-            );
-          }
-          return Row(
-            children: [
-              // The search keeps its compact width when there is room, and
-              // gives width back to the toolbar when the detail panel opens.
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: search,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Library',
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontSize: 24, letterSpacing: -0.4),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              for (final action in actions) action,
-            ],
-          );
-        },
+                Text(
+                  '${controller.games.length} games',
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: palette.textDim),
+                ),
+              ],
+            ),
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 620) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    search,
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 2,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: actions,
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  // The search keeps its compact width when there is room, and
+                  // gives width back to the toolbar when the detail panel opens.
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: search,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  for (final action in actions) action,
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }
@@ -1155,7 +1185,7 @@ class _Sidebar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 8, 14),
+          padding: const EdgeInsets.fromLTRB(16, 18, 8, 18),
           child: Row(
             children: [
               _mark(context),
@@ -1219,11 +1249,7 @@ class _Sidebar extends StatelessWidget {
       color: context.palette.accent,
       borderRadius: AppRadius.mediumAll,
     ),
-    child: Icon(
-      Icons.sports_esports_rounded,
-      size: 15,
-      color: context.palette.onAccent,
-    ),
+    child: Icon(Icons.bolt_rounded, size: 15, color: context.palette.onAccent),
   );
 
   /// Collapsed: the same filters as icons, with the label and the count in the

@@ -9,6 +9,7 @@ import 'package:omni_launcher/src/model/game.dart';
 import 'package:omni_launcher/src/state/library_controller.dart';
 import 'package:omni_launcher/src/state/playtime_store.dart';
 import 'package:omni_launcher/src/util/proc.dart';
+import 'package:omni_launcher/src/util/epic_log.dart';
 import 'package:omni_launcher/src/util/steam_log.dart';
 import 'package:omni_launcher/src/ui/detail_panel.dart';
 import 'package:omni_launcher/src/ui/playtime.dart';
@@ -360,10 +361,13 @@ void main() {
       playtimePath = '${dir.path}/playtime.json';
       // These tests launch real processes: keep their log out of the real one.
       Launcher.logPathOverrideForTest = '${dir.path}/launch.log';
+      EpicGameLog.logDirectoryOverrideForTest = '${dir.path}/epic-logs';
+      Directory(EpicGameLog.logDirectoryOverrideForTest!).createSync();
     });
 
     tearDown(() {
       Launcher.logPathOverrideForTest = null;
+      EpicGameLog.logDirectoryOverrideForTest = null;
       SteamHandoff.homeOverrideForTest = null;
       dir.deleteSync(recursive: true);
     });
@@ -608,6 +612,51 @@ void main() {
         expect(controller.isStopping(game.id), isFalse);
       },
     );
+
+    test('an Epic hand-off records time until Epic returns to CanLaunch', () async {
+      final controller = build(pollInterval: const Duration(milliseconds: 40));
+      addTearDown(controller.dispose);
+      final log = File(
+        '${EpicGameLog.logDirectoryOverrideForTest}/EpicGamesLauncher_test.log',
+      )..writeAsStringSync('');
+      final opener = File('${dir.path}/xdg-open')
+        ..writeAsStringSync('#!/bin/sh\nexit 0\n');
+      Process.runSync('chmod', ['+x', opener.path]);
+      final game = Game(
+        id: 'epic:Demo',
+        key: 'Demo',
+        name: 'Epic Demo',
+        source: SourceKind.epic,
+        command: [opener.path, 'com.epicgames.launcher://apps/Demo'],
+        extra: const {
+          'namespace': 'fn',
+          'itemId': 'demo-id',
+          'appName': 'Demo',
+        },
+      );
+
+      await controller.launch(game);
+      log.writeAsStringSync(
+        '${DateTime.now().toUtc().toIso8601String()} INFO ProductState '
+        'transition old_state=Some(CanLaunch) new_state=Running '
+        'category=Library.ProductStateChanged app_id=fn:demo-id:Demo\n',
+        mode: FileMode.append,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+
+      expect(controller.isRunning(game.id), isTrue);
+      expect(controller.quickExitFor(game.id), isNull);
+
+      log.writeAsStringSync(
+        '${DateTime.now().toUtc().toIso8601String()} INFO ProductState '
+        'transition old_state=Some(Running) new_state=CanLaunch '
+        'category=Library.ProductStateChanged app_id=fn:demo-id:Demo\n',
+        mode: FileMode.append,
+      );
+      expect(await waitFor(() => !controller.isRunning(game.id)), isTrue);
+      expect(controller.lastPlayedFor(game.id), isNotNull);
+      expect(controller.quickExitFor(game.id), isNotNull);
+    });
 
     test('a game that did not ask is left alone', () async {
       final controller = build(pollInterval: const Duration(milliseconds: 40));

@@ -4,23 +4,23 @@
   "title": "Design System: Omni Launcher",
   "extensions": {
     "colorMeta": {
-      "copper": {
+      "ion": {
         "role": "primary",
-        "displayName": "Burnished Copper",
-        "canonical": "#B87433",
-        "tonalRamp": ["#8A5726", "#A9692F", "#B87433", "#D4AC85", "#E7CDB3"]
+        "displayName": "Ion Teal",
+        "canonical": "#1BAE9F",
+        "tonalRamp": ["#08766E", "#168D82", "#1BAE9F", "#8AD7CE", "#C8EEEA"]
       },
-      "graphite": {
+      "obsidian": {
         "role": "neutral",
-        "displayName": "Graphite",
-        "canonical": "#0F1113",
-        "tonalRamp": ["#0F1113", "#14171A", "#1A1D20", "#24282C", "#2B3035"]
+        "displayName": "Obsidian",
+        "canonical": "#091116",
+        "tonalRamp": ["#091116", "#0D171D", "#132129", "#1D3039", "#2A3D46"]
       },
-      "paper": {
+      "ceramic": {
         "role": "neutral",
-        "displayName": "Warm Paper",
-        "canonical": "#F4F2EE",
-        "tonalRamp": ["#D6D0C6", "#E2DDD4", "#ECE8E1", "#F4F2EE", "#FFFFFF"]
+        "displayName": "Cool Ceramic",
+        "canonical": "#F1F5F5",
+        "tonalRamp": ["#CCD9DC", "#DCE6E7", "#E8EEEE", "#F1F5F5", "#FBFDFD"]
       }
     },
     "typographyMeta": {
@@ -64,7 +64,7 @@
       "refersTo": "button-primary",
       "description": "Launch, Stop, Rescan, Install. One per region.",
       "html": "<button class=\"ds-button-primary\">Launch</button>",
-      "css": ".ds-button-primary { background: #B87433; color: #0F1113; font: 600 13px/1.2 Cantarell, 'Noto Sans', sans-serif; border: 0; border-radius: 8px; padding: 8px 16px; min-height: 36px; }"
+      "css": ".ds-button-primary { background: #1BAE9F; color: #091116; font: 600 13px/1.2 Cantarell, 'Noto Sans', sans-serif; border: 0; border-radius: 8px; padding: 8px 16px; min-height: 36px; }"
     },
     {
       "name": "Cover Tile",
@@ -72,26 +72,26 @@
       "refersTo": "cover-tile",
       "description": "2:3 poster with a two-line identity block, hover Play and actions.",
       "html": "<article class=\"ds-cover-tile\"><img src=\"cover.jpg\" alt=\"\"><h3>Game name</h3><p>Steam</p></article>",
-      "css": ".ds-cover-tile { width: 168px; } .ds-cover-tile img { aspect-ratio: 2/3; width: 100%; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,.22); } .ds-cover-tile h3 { margin: 8px 0 0; color: #ECEDEA; font: 600 13px/1.2 Cantarell, 'Noto Sans', sans-serif; } .ds-cover-tile p { margin: 2px 0 0; color: #9BA1A6; font: 400 11.5px/1.2 Cantarell, 'Noto Sans', sans-serif; }"
+      "css": ".ds-cover-tile { width: 168px; } .ds-cover-tile img { aspect-ratio: 2/3; width: 100%; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,.22); } .ds-cover-tile h3 { margin: 8px 0 0; color: #E9F2F3; font: 600 13px/1.2 Cantarell, 'Noto Sans', sans-serif; } .ds-cover-tile p { margin: 2px 0 0; color: #A2B2B8; font: 400 11.5px/1.2 Cantarell, 'Noto Sans', sans-serif; }"
     }
   ],
   "narrative": {
-    "northStar": "The Graphite Shelf",
-    "overview": "A dark graphite media console where cover art is the only saturated object. Chrome is quiet, close to the content, and warm-tactile inside a precise grid. Light mode is the same room in warm paper.",
+    "northStar": "The Ion Console",
+    "overview": "A precision media console for a Linux game library. Deep obsidian surfaces, ion-teal controls, and a cool ceramic light mode give the interface a premium, technical feel. Game covers provide the expressive color; chrome stays restrained and carefully machined.",
     "keyCharacteristics": [
-      "Warm graphite and paper, not blue-black and not pure white.",
-      "One copper accent for action, selection, and state.",
-      "Covers carry the colour; chrome carries the hierarchy.",
-      "Soft radii, hairline edges, short state shadows.",
-      "Dense in the library, generous only between sections."
+      "Obsidian and cool ceramic surfaces, with ion teal as the interface signal.",
+      "One ion accent for primary action, selection, and active state.",
+      "Covers carry the color; chrome carries the hierarchy.",
+      "Tonal surfaces, hairline edges, and shadows reserved for state.",
+      "Generous breathing room around the collection, with a precise grid."
     ],
     "rules": [
-      { "name": "The Copper Rarity Rule", "body": "Copper appears on one primary action and one selected state per region. It never becomes a background fill or decorative line.", "section": "colors" },
+      { "name": "The Ion Rarity Rule", "body": "Ion teal marks important actions and selected states. It never becomes a panel fill, gradient, or decorative line.", "section": "colors" },
       { "name": "The No Eyebrow Rule", "body": "A section starts with a heading at its own size. No all-caps, letter-spaced kicker sits above it.", "section": "typography" },
       { "name": "The Matte-at-Rest Rule", "body": "If nothing is hovered, focused, or elevated, it casts no decorative shadow.", "section": "elevation" }
     ],
     "dos": [
-      "Do let cover art provide the colour; keep chrome to graphite, paper, and copper.",
+      "Do let cover art provide the color; keep chrome to obsidian, ceramic, and ion teal.",
       "Do use the raised surface plus a hairline to show selection and grouping.",
       "Do keep one primary action per region and give it an 8px radius, not a pill.",
       "Do preserve the 4.5:1 contrast floor for body, dim, and button labels in both modes."

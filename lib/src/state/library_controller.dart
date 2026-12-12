@@ -20,6 +20,7 @@ import '../sources/registry.dart';
 import '../sources/source.dart';
 import '../util/log_tail.dart';
 import '../util/proc.dart';
+import '../util/epic_log.dart';
 import '../util/search.dart';
 import '../util/steam_log.dart';
 import 'playtime_store.dart';
@@ -52,10 +53,15 @@ class LaunchExit {
   final DateTime at;
 }
 
-/// One watched game: the pid and the start tick that prove it is still the
-/// process that was launched, and — for a hand-off — Steam's own log.
+/// One watched game: the pid and start tick, or a store's hand-off log.
 class _RunningGame {
-  _RunningGame(this.pid, this.startTick, {required this.tracked, this.steam});
+  _RunningGame(
+    this.pid,
+    this.startTick, {
+    required this.tracked,
+    this.steam,
+    this.epic,
+  });
 
   final int pid;
   final int? startTick;
@@ -67,8 +73,11 @@ class _RunningGame {
   /// whose process is the game itself.
   final SteamGameLog? steam;
 
-  /// True once the launcher process is gone and [steam] is the only source of
-  /// truth. The badge and the session stay up until Steam says the game ended.
+  /// Epic's record of a game the launcher was asked to start.
+  final EpicGameLog? epic;
+
+  /// True once the hand-off process is gone and the store log is the source of
+  /// truth. The session stays open until the game is reported as ended.
   bool handedOff = false;
 }
 
@@ -788,6 +797,9 @@ class LibraryController extends ChangeNotifier {
       // not start a process it can no longer watch.
       if (_disposed) return;
       final startedAt = DateTime.now();
+      // Capture Epic's log position before xdg-open asks its launcher to start
+      // the game; otherwise a fast launch can be written before we subscribe.
+      final epic = EpicGameLog.forGame(game);
       int? pid;
       String? launchFailure;
       try {
@@ -813,7 +825,7 @@ class LibraryController extends ChangeNotifier {
       if (pid != null) {
         notice = 'Launched ${game.name}';
         _restoreRecentlyPlayed(game.id);
-        _watchSession(game, pid, startedAt);
+        _watchSession(game, pid, startedAt, epic: epic);
         onGameStarted?.call(game);
       }
       _notify();
@@ -864,6 +876,27 @@ class LibraryController extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    final epic = running.epic;
+    if (running.handedOff && epic != null) {
+      final pids = epic.pids.toList();
+      if (pids.isEmpty) {
+        notice = 'Waiting for Epic to report ${game.name}…';
+        notifyListeners();
+        return;
+      }
+      _stopping.add(game.id);
+      notice = 'Stopping ${game.name}…';
+      unawaited(_signalGame(pids, ProcessSignal.sigterm));
+      _stopTimers.remove(game.id)?.cancel();
+      _stopTimers[game.id] = Timer(stopGrace, () {
+        _stopTimers.remove(game.id);
+        if (identical(_running[game.id], running)) {
+          unawaited(_signalGame(pids, ProcessSignal.sigkill));
+        }
+      });
+      notifyListeners();
+      return;
+    }
     final snapshot = processSnapshot(running.pid);
     final same =
         snapshot != null &&
@@ -898,9 +931,9 @@ class LibraryController extends ChangeNotifier {
 
   /// Signal a hand-off game's own processes, on the host they belong to.
   ///
-  /// The pids came from Steam's log, which names host pids; a sandboxed
-  /// launcher's own namespace would signal strangers, so `kill` runs through
-  /// [Host.command] like every other launch-side command.
+  /// Store logs name host pids; a sandboxed launcher's own namespace would
+  /// signal strangers, so `kill` runs through [Host.command] like other
+  /// launch-side commands.
   Future<void> _signalGame(List<int> pids, ProcessSignal signal) async {
     final argv = Host.command([
       'kill',
@@ -910,7 +943,7 @@ class LibraryController extends ChangeNotifier {
     try {
       await Process.run(argv.first, argv.sublist(1));
     } on ProcessException {
-      // Best effort: Steam's log is what says the game is really gone.
+      // Best effort: the store's log is what says the game is really gone.
     }
   }
 
@@ -974,8 +1007,8 @@ class LibraryController extends ChangeNotifier {
   }
 
   /// How long a hand-off may stay "asked for but not started" before the
-  /// launch is called a failure. Steam can take a while to show a game's
-  /// process under a fresh Proton prefix, but not this long for nothing.
+  /// launch is called a failure. A store can take a while to start the game,
+  /// but not this long for nothing.
   static const Duration _handoffGrace = Duration(seconds: 30);
 
   /// Follow a launched game's pid so its session ends when the game does.
@@ -984,15 +1017,19 @@ class LibraryController extends ChangeNotifier {
   /// own. The session always ends at the last moment the process was seen: a
   /// game that exits between two checks is never credited with the gap.
   ///
-  /// A hand-off to Steam is different: `steam -applaunch` exits as soon as the
-  /// client takes over, which used to end the session — and take the Playing
-  /// badge with it — a second after the game started. Steam's own game-process
-  /// log takes over there and ends the session when the game really does.
+  /// Store hand-offs are different: Steam's `-applaunch` and Epic's `xdg-open`
+  /// handler exit as soon as the client takes over. The client's own log then
+  /// keeps the session open until it reports that the game really ended.
   ///
   /// The same poll asks a launcher window to close when the game it started is
   /// gone (see [shouldCloseLauncher]) — a launcher that ignores the request
   /// simply stays open.
-  void _watchSession(Game game, int pid, DateTime startedAt) {
+  void _watchSession(
+    Game game,
+    int pid,
+    DateTime startedAt, {
+    EpicGameLog? epic,
+  }) {
     final gameId = game.id;
     _sessions.remove(gameId)?.cancel();
     playtime.begin(gameId, startedAt);
@@ -1004,6 +1041,7 @@ class LibraryController extends ChangeNotifier {
       startTick,
       tracked: tracksProcess(game),
       steam: handoff,
+      epic: epic,
     );
     _running[gameId] = running;
     var lastSeen = startedAt;
@@ -1068,6 +1106,25 @@ class LibraryController extends ChangeNotifier {
             }
             break;
         }
+      } else if (running.handedOff && running.epic != null) {
+        final epic = running.epic!;
+        epic.poll();
+        switch (epic.state) {
+          case EpicGameState.ended:
+            endSession(seenAt: epic.endedAt ?? now, knownEnd: true);
+            return;
+          case EpicGameState.running:
+            lastSeen = now;
+            break;
+          case EpicGameState.starting:
+            if (now.difference(startedAt) >= _handoffGrace) {
+              // Epic never confirmed the hand-off; do not turn the request
+              // into an unbounded play session.
+              endSession(seenAt: lastSeen, knownEnd: false);
+              return;
+            }
+            break;
+        }
       } else {
         // One read of /proc/<pid>/stat answers both questions: alive, and
         // still the process we started (a recycled pid gets a new start time).
@@ -1077,15 +1134,24 @@ class LibraryController extends ChangeNotifier {
             snapshot.running &&
             (startTick == null || snapshot.startTime == startTick);
         if (!alive) {
-          if (steam != null) {
-            // The launcher has handed the game to Steam and is gone. Steam's
-            // log says whether the game is up; the session stays open until
-            // it says the game is over.
+          if (steam != null || running.epic != null) {
+            // The launcher has handed the game to Steam or Epic and is gone.
+            // The store's own log says whether the game is up and when it ends.
             running.handedOff = true;
-            steam.start();
-            if (steam.state == SteamGameState.ended) {
-              endSession(seenAt: steam.endedAt ?? now, knownEnd: true);
-              return;
+            if (steam != null) {
+              steam.start();
+              if (steam.state == SteamGameState.ended) {
+                endSession(seenAt: steam.endedAt ?? now, knownEnd: true);
+                return;
+              }
+            } else {
+              final epic = running.epic!;
+              epic.start();
+              if (epic.state == EpicGameState.ended) {
+                endSession(seenAt: epic.endedAt ?? now, knownEnd: true);
+                return;
+              }
+              if (epic.state == EpicGameState.running) lastSeen = now;
             }
             lastSeen = now;
             return;

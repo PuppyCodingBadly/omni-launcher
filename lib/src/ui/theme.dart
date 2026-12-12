@@ -107,20 +107,19 @@ class AppPalette extends ThemeExtension<AppPalette> {
     offset: Offset(0, hovered ? 10 : 4),
   );
 
-  /// Graphite and bronze. The covers are the only saturated thing on screen:
-  /// the chrome is a neutral warm black, the accent a muted copper, and the
-  /// hierarchy comes from type and spacing rather than glow.
+  /// Obsidian and ion teal. The chrome stays matte and restrained; the cool
+  /// signal color marks actions and selection while game art carries the color.
   static const AppPalette dark = AppPalette(
-    background: Color(0xFF0F1113),
-    sidebar: Color(0xFF14171A),
-    surface: Color(0xFF1A1D20),
-    surfaceHigh: Color(0xFF24282C),
-    line: Color(0xFF2B3035),
-    accent: Color(0xFFB87433),
-    accentSoft: Color(0xFFD4AC85),
-    text: Color(0xFFECEDEA),
-    textDim: Color(0xFF9BA1A6),
-    warning: Color(0xFFE06C5A),
+    background: Color(0xFF091116),
+    sidebar: Color(0xFF0D171D),
+    surface: Color(0xFF132129),
+    surfaceHigh: Color(0xFF1D3039),
+    line: Color(0xFF2A3D46),
+    accent: Color(0xFF1BAE9F),
+    accentSoft: Color(0xFF8AD7CE),
+    text: Color(0xFFE9F2F3),
+    textDim: Color(0xFFA2B2B8),
+    warning: Color(0xFFFF8D7D),
     tileLetter: Color(0x66FFFFFF),
     previewLetter: Color(0x55FFFFFF),
     scrim: [Color(0xCC000000), Color(0x14000000), Color(0xE6000000)],
@@ -131,19 +130,19 @@ class AppPalette extends ThemeExtension<AppPalette> {
     shadowHoverAlpha: 0.48,
   );
 
-  /// The same structure in warm paper, with contrast checked against its own
+  /// The same structure in cool ceramic, with contrast checked against its own
   /// surfaces.
   static const AppPalette light = AppPalette(
-    background: Color(0xFFF4F2EE),
-    sidebar: Color(0xFFECE8E1),
-    surface: Color(0xFFFFFFFF),
-    surfaceHigh: Color(0xFFE2DDD4),
-    line: Color(0xFFD6D0C6),
-    accent: Color(0xFFB87433),
-    accentSoft: Color(0xFF8A5726),
-    text: Color(0xFF1A1C1D),
-    textDim: Color(0xFF5C6266),
-    warning: Color(0xFFA83B2E),
+    background: Color(0xFFF1F5F5),
+    sidebar: Color(0xFFE8EEEE),
+    surface: Color(0xFFFBFDFD),
+    surfaceHigh: Color(0xFFDCE6E7),
+    line: Color(0xFFCCD9DC),
+    accent: Color(0xFF1BAE9F),
+    accentSoft: Color(0xFF08766E),
+    text: Color(0xFF111C21),
+    textDim: Color(0xFF506168),
+    warning: Color(0xFFA63E32),
     tileLetter: Color(0x80000000),
     previewLetter: Color(0x73000000),
     // Covers are photographs: the hover scrim stays dark in both modes so the
@@ -313,7 +312,7 @@ ThemeMode materialThemeMode(AppThemeMode mode) => switch (mode) {
 /// every controller notification now, and building [ThemeData] each time would
 /// be wasted work.
 class AppTheme {
-  /// Dark, cover-forward theme: graphite chrome, bronze accent.
+  /// Dark, cover-forward theme: obsidian chrome, ion accent.
   static final ThemeData dark = themeFor(
     Brightness.dark,
     AppPalette.dark.accent,
@@ -404,6 +403,7 @@ class AppTheme {
         fontSize: 10.5,
         height: 1.2,
         fontWeight: FontWeight.w500,
+        letterSpacing: 0.15,
       ),
     ).apply(bodyColor: palette.text, displayColor: palette.text);
     const radius = AppRadius.mediumAll;

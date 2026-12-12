@@ -27,7 +27,7 @@ double contrast(Color a, Color b) {
 
 /// The GNOME basic accent palette the appearance setting will offer.
 const Map<String, Color> adwaitaAccents = {
-  'Default': Color(0xFFB87433),
+  'Default': Color(0xFF1BAE9F),
   'Blue': Color(0xFF3584E4),
   'Teal': Color(0xFF2190A4),
   'Green': Color(0xFF3A944A),
@@ -178,17 +178,17 @@ Color probedBackground(WidgetTester tester) =>
 
 void main() {
   group('palette', () {
-    test('the dark palette is byte for byte the old hardcoded one', () {
-      expect(AppPalette.dark.background, const Color(0xFF0F1113));
-      expect(AppPalette.dark.sidebar, const Color(0xFF14171A));
-      expect(AppPalette.dark.surface, const Color(0xFF1A1D20));
-      expect(AppPalette.dark.surfaceHigh, const Color(0xFF24282C));
-      expect(AppPalette.dark.line, const Color(0xFF2B3035));
-      expect(AppPalette.dark.accent, const Color(0xFFB87433));
-      expect(AppPalette.dark.accentSoft, const Color(0xFFD4AC85));
-      expect(AppPalette.dark.text, const Color(0xFFECEDEA));
-      expect(AppPalette.dark.textDim, const Color(0xFF9BA1A6));
-      expect(AppPalette.dark.warning, const Color(0xFFE06C5A));
+    test('the dark palette carries the obsidian and ion design system', () {
+      expect(AppPalette.dark.background, const Color(0xFF091116));
+      expect(AppPalette.dark.sidebar, const Color(0xFF0D171D));
+      expect(AppPalette.dark.surface, const Color(0xFF132129));
+      expect(AppPalette.dark.surfaceHigh, const Color(0xFF1D3039));
+      expect(AppPalette.dark.line, const Color(0xFF2A3D46));
+      expect(AppPalette.dark.accent, const Color(0xFF1BAE9F));
+      expect(AppPalette.dark.accentSoft, const Color(0xFF8AD7CE));
+      expect(AppPalette.dark.text, const Color(0xFFE9F2F3));
+      expect(AppPalette.dark.textDim, const Color(0xFFA2B2B8));
+      expect(AppPalette.dark.warning, const Color(0xFFFF8D7D));
       expect(AppPalette.dark.tileLetter, const Color(0x66FFFFFF));
       expect(AppPalette.dark.previewLetter, const Color(0x55FFFFFF));
       expect(AppPalette.dark.scrim, const [
@@ -201,16 +201,16 @@ void main() {
       expect(AppPalette.dark.shadowHoverAlpha, 0.48);
     });
 
-    test('the dark theme data keeps the old colours', () {
+    test('the dark theme data uses the obsidian and ion colors', () {
       final theme = AppTheme.dark;
       expect(theme.brightness, Brightness.dark);
-      expect(theme.scaffoldBackgroundColor, const Color(0xFF0F1113));
-      expect(theme.colorScheme.primary, const Color(0xFFB87433));
-      expect(theme.colorScheme.secondary, const Color(0xFFD4AC85));
-      expect(theme.colorScheme.surface, const Color(0xFF0F1113));
-      expect(theme.colorScheme.onSurface, const Color(0xFFECEDEA));
-      expect(theme.inputDecorationTheme.fillColor, const Color(0xFF1A1D20));
-      expect(theme.popupMenuTheme.color, const Color(0xFF1A1D20));
+      expect(theme.scaffoldBackgroundColor, const Color(0xFF091116));
+      expect(theme.colorScheme.primary, const Color(0xFF1BAE9F));
+      expect(theme.colorScheme.secondary, const Color(0xFF8AD7CE));
+      expect(theme.colorScheme.surface, const Color(0xFF091116));
+      expect(theme.colorScheme.onSurface, const Color(0xFFE9F2F3));
+      expect(theme.inputDecorationTheme.fillColor, const Color(0xFF132129));
+      expect(theme.popupMenuTheme.color, const Color(0xFF132129));
       expect(theme.extension<AppPalette>(), AppPalette.dark);
     });
 
@@ -249,8 +249,7 @@ void main() {
           greaterThan(4.5),
           reason: 'text button label',
         );
-        // The label pair, not a particular white: the copper accent takes
-        // dark labels in both modes.
+        // The label pair, not a particular white: ion teal takes dark labels.
         expect(
           contrast(palette.onAccent, palette.accent),
           greaterThan(4.5),
@@ -823,11 +822,11 @@ void main() {
             reason: accent.label,
           );
         }
-        expect(find.text('Accent: Copper'), findsOneWidget);
-        expect(tick('Copper'), findsOneWidget);
+        expect(find.text('Accent: Ion'), findsOneWidget);
+        expect(tick('Ion'), findsOneWidget);
         expect(tick('Blue'), findsNothing);
         // The active one is ringed, the others keep a hairline outline.
-        expect((swatch('Copper').border! as Border).top.width, 2);
+        expect((swatch('Ion').border! as Border).top.width, 2);
         expect((swatch('Blue').border! as Border).top.width, 1);
 
         await tester.tap(find.byTooltip('Blue'));
@@ -836,7 +835,7 @@ void main() {
         expect(controller.config.accent, AppAccent.blue);
         expect(find.text('Accent: Blue'), findsOneWidget);
         expect(tick('Blue'), findsOneWidget);
-        expect(tick('Copper'), findsNothing);
+        expect(tick('Ion'), findsNothing);
         expect((swatch('Blue').border! as Border).top.width, 2);
         expect(AppConfig.load(configPath).accentColor, 'blue');
       },
@@ -857,7 +856,7 @@ void main() {
             tester
                     .widget<Container>(
                       find.descendant(
-                        of: find.byTooltip('Copper'),
+                        of: find.byTooltip('Ion'),
                         matching: find.byType(Container),
                       ),
                     )
@@ -866,7 +865,7 @@ void main() {
         expect((box.border! as Border).top.color, palette.text);
         final check = tester.widget<Icon>(
           find.descendant(
-            of: find.byTooltip('Copper'),
+            of: find.byTooltip('Ion'),
             matching: find.byIcon(Icons.check),
           ),
         );

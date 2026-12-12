@@ -68,6 +68,13 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.5.1" date="2026-12-12">
+      <description>
+        <p>Epic games now keep their playtime session open until Epic reports
+        that the game has ended. The library also gains a cooler obsidian and
+        ion-teal visual system, with a more expressive game detail panel.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-02">
       <description>
         <p>A library-cleanup release. Any entry can now be left out of the
