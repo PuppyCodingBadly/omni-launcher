@@ -68,6 +68,13 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.6.0" date="2026-12-13">
+      <description>
+        <p>Scan status now shows per-source game counts, the last scan time
+        and discovery errors. This release also improves narrow-window status
+        chips and separates source discovery from library state management.</p>
+      </description>
+    </release>
     <release version="0.5.1" date="2026-12-12">
       <description>
         <p>Epic games now keep their playtime session open until Epic reports

@@ -34,6 +34,9 @@ wall first, details on demand.
   launched through Steam, which is what gives them Steam Input and the overlay.
 * **Playtime and last played**, per game. Only time that was actually observed
   is counted, so a launcher that dies mid-game cannot invent hours.
+* **Scan details.** The library status bar shows the number of games and
+  sources; hover over it for per-source counts, the last scan time and any
+  discovery errors.
 * **Playing, Stop, and what happened.** A running game says `PLAYING` on its
   tile, and the panel's Launch button becomes Stop (SIGTERM, then SIGKILL after
   five seconds). Two quick clicks cannot start the same game twice. A game that
@@ -137,9 +140,10 @@ flatpak install --user ./OmniLauncher-x86_64.flatpak
 
 ### From source
 
-Needs the Flutter SDK and a GTK3 development toolchain (clang, cmake, ninja,
-pkg-config, libgtk-3-dev). On an immutable distribution, build inside a
-container that has those:
+Needs Flutter 3.47.7 and a GTK3 development toolchain (clang, cmake, ninja,
+pkg-config, libgtk-3-dev). The same Flutter version is pinned in CI and the
+Flatpak manifest. On an immutable distribution, build inside a container that
+has those tools:
 
 ```sh
 git clone https://github.com/PuppyCodingBadly/omni-launcher.git
@@ -172,8 +176,9 @@ and no later scan brings it back. **Settings → Excluded from scan** lists what
 is out, with the name it had, and puts one back by scanning again. A rescan
 asked for while one is already running joins it rather than starting a second;
 a source that throws is named in the status bar and the rest of the library
-still arrives. Coming back to the window rescans a library older than thirty
-seconds.
+still arrives. Hover over the status counts to see the games found per source,
+when the scan last finished and any source errors. Returning to the window
+rescans a library older than thirty seconds.
 
 The sort button in the header orders the wall by name, recently played or most
 played. Whichever is picked, favorites stay in front. The checklist beside it
@@ -212,10 +217,10 @@ actions it may run; the button that asks it is there until it has an answer.
 | `~/.cache/omnilauncher-flutter/plugin_answers.json` | what the plugins answered, per plugin and game |
 | `~/.local/share/omnilauncher-flutter/plugins/` | the plugins themselves, one folder each |
 
-Nothing is uploaded anywhere. The launcher's own network use is cover art:
-Steam's CDN, and SteamGridDB when you set a key — plus the plugin catalogue and
-any plugin you install from it. A plugin does whatever its author wrote, which
-is why you get to see what you are running.
+The launcher has no account or telemetry. Its network use includes cover art
+from Steam's CDN, SteamGridDB when you set a key, and the plugin catalogue.
+Plugins may contact their own services and receive the game details in each
+request; a plugin runs as you on the host, so install only ones you trust.
 
 The config and the scan cache are written through a sibling temporary file and
 a rename, so a crash halfway through writing leaves the previous file intact.
