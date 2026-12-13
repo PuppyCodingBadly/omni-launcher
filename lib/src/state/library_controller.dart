@@ -16,6 +16,7 @@ import '../plugins/bundled.dart';
 import '../plugins/catalog.dart' as catalogue;
 import '../plugins/plugin.dart';
 import '../plugins/plugin_runner.dart';
+import '../sources/registry.dart';
 import '../sources/source.dart';
 import '../util/epic_log.dart';
 import '../util/log_tail.dart';

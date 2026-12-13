@@ -522,10 +522,15 @@ class DetailPanel extends StatelessWidget {
             decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
           ),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: tint, fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: tint, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),

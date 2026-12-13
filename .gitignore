@@ -59,6 +59,9 @@ flatpak/repo/
 # Mutation testing reports
 /mutation-test-report/
 
+# Project-local Flutter SDK installation for the version pinned by CI.
+/.tooling/flutter-sdk/
+
 # impeccable-ignore-start
 # Ephemeral output, runtime state, and per-dev overrides.
 # The **/ prefix covers .impeccable at the repo root or in a nested workspace.
