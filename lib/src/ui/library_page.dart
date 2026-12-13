@@ -1087,6 +1087,16 @@ class _LibraryPageState extends State<LibraryPage> {
     final palette = context.palette;
     final dim = Theme.of(context).textTheme.labelSmall
         ?.copyWith(color: palette.textDim);
+    final sourceSummary = controller.countsBySource.entries
+        .map((entry) => '${entry.key.label}: ${entry.value}')
+        .join('\n');
+    final scanSummary = [
+      if (sourceSummary.isNotEmpty) sourceSummary,
+      if (controller.failure case final failure?) 'Scan issues: $failure',
+      if (controller.lastScan case final lastScan?)
+        'Last scan: ${MaterialLocalizations.of(context).formatFullDate(lastScan)} '
+            '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(lastScan))}',
+    ].join('\n\n');
     return Container(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: palette.line)),
@@ -1099,12 +1109,15 @@ class _LibraryPageState extends State<LibraryPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Flexible(
-            child: Text(
-              '$shown of ${controller.games.length} games · '
-              '${controller.countsBySource.length} sources',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: dim,
+            child: Tooltip(
+              message: scanSummary,
+              child: Text(
+                '$shown of ${controller.games.length} games · '
+                '${controller.countsBySource.length} sources',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: dim,
+              ),
             ),
           ),
           if (notice != null)

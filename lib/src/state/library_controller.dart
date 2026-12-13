@@ -16,13 +16,13 @@ import '../plugins/bundled.dart';
 import '../plugins/catalog.dart' as catalogue;
 import '../plugins/plugin.dart';
 import '../plugins/plugin_runner.dart';
-import '../sources/registry.dart';
 import '../sources/source.dart';
+import '../util/epic_log.dart';
 import '../util/log_tail.dart';
 import '../util/proc.dart';
-import '../util/epic_log.dart';
 import '../util/search.dart';
 import '../util/steam_log.dart';
+import 'library_scan.dart';
 import 'playtime_store.dart';
 import 'plugin_store.dart';
 
@@ -690,20 +690,18 @@ class LibraryController extends ChangeNotifier {
     try {
       // One broken source fails its games, not the scan: the rest of the
       // library still arrives, and the status bar says what was lost.
-      final errors = <String>[];
-      final found = await discoverAll(
+      final result = await scanLibrary(
         // Overrides are applied here instead, so a rename can be undone.
         config.copyWith(nameOverrides: const <String, String>{}),
         sources: _sources,
-        onError: (kind, error) => errors.add('${kind.label}: $error'),
       );
       // A game its source no longer offers is uninstalled, so it is delisted:
       // the library lists what can be started, and the playtime, favourite,
       // tags and launch options keyed by its id stay in the config. A reinstall
       // comes back with all of them.
-      _adopt(found);
+      _adopt(result.games);
       _writeCache(_discovered);
-      failure = errors.isEmpty ? null : errors.join('; ');
+      failure = result.errors.isEmpty ? null : result.errors.join('; ');
       notice =
           '${_discovered.length} games from ${countsBySource.length} sources';
     } catch (error) {
